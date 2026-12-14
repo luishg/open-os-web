@@ -30,15 +30,19 @@ La imagen original lleva **degradado a negro arriba** para que el pan nunca mues
 un corte en viewports muy verticales. Fuente: `~/Downloads/big_background_degrad.png`
 (no está en el repo por tamaño).
 
-## Librerías (CDN jsdelivr, sin bundler)
+## Librerías (GSAP por CDN jsdelivr, sin bundler)
 
 - **GSAP 3.13 + ScrollTrigger** (`js/main.js`): pan del fondo, reveals por lotes,
   hundimiento del hero. Carga con `defer`; si el CDN falla hay fallback a
   IntersectionObserver y fondo estático.
-- **three.js 0.180** (`js/embers.js`, `type="module"`): 750 partículas (320 en móvil)
-  con ShaderMaterial propio, blending aditivo, un solo draw call. Interacción:
-  repulsión al puntero + parallax de cámara, y "rush" ascendente proporcional a la
-  velocidad de scroll. DPR cap 1.75, pausa con pestaña oculta.
+- **Ascuas** (`js/embers.js`): **WebGL puro, sin dependencias** (antes three.js por CDN;
+  se quitó porque el import ES desde CDN fallaba en algunos entornos). Simulación en CPU de
+  900 ascuas (360 en móvil) + pool de 160 chispas, un solo buffer y un draw call con
+  blending aditivo. Suben del suelo del planeta hacia la columna de luz (spawn concentrado
+  en el centro), se enfrían de blanco-oro a naranja, viento térmico por senos. Puntero:
+  repulsión + remolino + arrastre de estela; moverlo rápido suelta chispas, clic en el
+  fondo (fuera de paneles/enlaces) lanza una ráfaga. Scroll: "rush" ascendente y parallax
+  por profundidad. DPR cap 1.75, pausa con pestaña oculta, se retira si se pierde el contexto.
 
 La clase `html.js` la pone un script inline en el `<head>` (evita el parpadeo de los
 `.reveal`); si `main.js` no llega a ejecutarse en 4 s, la quita para que nada quede oculto.
