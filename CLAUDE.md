@@ -36,14 +36,14 @@ un corte en viewports muy verticales. Fuente: `~/Downloads/big_background_degrad
   hundimiento del hero. Carga con `defer`; si el CDN falla hay fallback a
   IntersectionObserver y fondo estático.
 - **Ascuas** (`js/embers.js`): **WebGL puro, sin dependencias, con respaldo Canvas 2D** si no hay
-  WebGL (`window.__embers` dice `webgl`, `2d` u `off`) (antes three.js por CDN;
-  se quitó porque el import ES desde CDN fallaba en algunos entornos). Simulación en CPU de
-  900 ascuas (360 en móvil) + pool de 160 chispas, un solo buffer y un draw call con
-  blending aditivo. Suben del suelo del planeta hacia la columna de luz (spawn concentrado
-  en el centro), se enfrían de blanco-oro a naranja, viento térmico por senos. Puntero:
-  repulsión + remolino + arrastre de estela; moverlo rápido suelta chispas, clic en el
-  fondo (fuera de paneles/enlaces) lanza una ráfaga. Scroll: "rush" ascendente y parallax
-  por profundidad. DPR cap 1.75, pausa con pestaña oculta, se retira si se pierde el contexto.
+  WebGL (`window.__embers` dice `webgl`, `2d` u `off`). Antes era three.js por CDN; se quitó
+  porque el import ES desde CDN fallaba en algunos entornos. Simulación en CPU de 700 ascuas
+  finas (300 en móvil), un buffer y un draw call con blending aditivo. **Tono deseado: discreto,
+  partículas suspendidas en el ambiente** (no fuegos artificiales): suben muy despacio con viento
+  térmico y balanceo, se enfrían de oro a naranja y reaparecen sobre todo en el aire. El puntero
+  solo remueve las existentes (apartado suave, leve remolino, arrastre de estela); no crea
+  partículas nuevas. Scroll: leve impulso ascendente y parallax por profundidad. DPR cap 1.75,
+  pausa con pestaña oculta, se retira si se pierde el contexto WebGL.
 
 La clase `html.js` la pone un script inline en el `<head>` (evita el parpadeo de los
 `.reveal`); si `main.js` no llega a ejecutarse en 4 s, la quita para que nada quede oculto.

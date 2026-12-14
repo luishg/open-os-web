@@ -1,10 +1,9 @@
 /* open-os — ember field.
-   Hot embers rise off the orange planet toward the light column. They drift on
-   a slow thermal wind, cool from white-gold to deep orange as they climb, part
-   and swirl around the pointer, and get dragged along by its wake. Moving the
-   pointer fast throws off fresh sparks; clicking the background releases a
-   burst. Scrolling rushes them upward with depth parallax (near embers move
-   more than far ones).
+   Fine embers hang in the air of the orange planet, drifting slowly upward
+   toward the light on a lazy thermal wind and cooling from gold to orange as
+   they climb. The pointer only stirs the ones already there: they part
+   softly around it, follow its wake a little and settle back. Scrolling lifts
+   them gently with depth parallax (near embers move more than far ones).
 
    Zero dependencies. Raw WebGL (one buffer, one draw call, additive
    blending) with a Canvas 2D fallback when WebGL is unavailable. CPU
@@ -171,9 +170,8 @@
 
     /* ----- Particles ----- */
     var small = window.innerWidth < 768;
-    var FIELD = small ? 360 : 900;        /* ambient embers */
-    var SPARKS = small ? 70 : 160;        /* pool for pointer trail + click bursts */
-    var N = FIELD + SPARKS;
+    var FIELD = small ? 300 : 700;        /* ambient embers */
+    var N = FIELD;
     var STRIDE = 6;                       /* x, y, size, alpha, temp, mix */
 
     var px = new Float32Array(N), py = new Float32Array(N);
@@ -181,8 +179,7 @@
     var depth = new Float32Array(N), size = new Float32Array(N);
     var life = new Float32Array(N), maxLife = new Float32Array(N);
     var rise = new Float32Array(N), phase = new Float32Array(N), cyan = new Float32Array(N);
-    var bokeh = new Uint8Array(N);
-    var buf = new Float32Array(N * STRIDE);
+        var buf = new Float32Array(N * STRIDE);
 
     var W = window.innerWidth, H = window.innerHeight;
     var DPR = Math.min(window.devicePixelRatio || 1, 1.75);
@@ -206,40 +203,18 @@
         vx[i] = 0;
         vy[i] = 0;
         var flare = Math.random() < 0.05;
-        size[i] = (4 + Math.pow(Math.random(), 2.5) * 11) * (0.5 + 1.4 * z * z) * (flare ? 1.9 : 1);
-        rise[i] = rnd(16, 52) * (0.35 + 0.65 * z);
-        maxLife[i] = rnd(7, 16);
+        size[i] = (2.2 + Math.pow(Math.random(), 3) * 4.5) * (0.55 + 0.9 * z * z) * (flare ? 1.4 : 1);
+        rise[i] = rnd(5, 18) * (0.35 + 0.65 * z);
+        maxLife[i] = rnd(14, 30);
         life[i] = anywhere ? Math.random() * maxLife[i] * 0.8 : 0;
         phase[i] = Math.random();
         cyan[i] = Math.random() < 0.12 ? 1 : 0;
-        /* a few big, soft, out-of-focus embers drifting right in front of the lens */
-        bokeh[i] = Math.random() < 0.025 ? 1 : 0;
-        if (bokeh[i]) { depth[i] = 1; size[i] = rnd(26, 54); rise[i] = rnd(40, 75); }
     }
 
     for (var i = 0; i < FIELD; i++) spawnField(i, true);
-    for (var s = FIELD; s < N; s++) { life[s] = 1; maxLife[s] = 0; }  /* sparks start dead */
 
-    var nextSpark = FIELD;
-    function emitSpark(x, y, dvx, dvy, hot) {
-        var k = nextSpark;
-        nextSpark = nextSpark + 1 >= N ? FIELD : nextSpark + 1;
-        depth[k] = rnd(0.55, 1);
-        px[k] = x + rnd(-6, 6);
-        py[k] = y + rnd(-6, 6);
-        vx[k] = dvx;
-        vy[k] = dvy;
-        size[k] = rnd(5, 12) * (hot ? 1.35 : 1);
-        rise[k] = rnd(30, 80);
-        maxLife[k] = rnd(0.9, 2.2);
-        life[k] = 0;
-        phase[k] = Math.random();
-        cyan[k] = Math.random() < 0.15 ? 1 : 0;
-        bokeh[k] = 0;
-    }
-
-    /* ----- Pointer: repulsion, swirl, wake, trail ----- */
-    var mx = -9999, my = -9999, pvx = 0, pvy = 0, hasPointer = false, lastPT = 0, sparkDebt = 0;
+    /* ----- Pointer: stirs the embers already in the air ----- */
+    var mx = -9999, my = -9999, pvx = 0, pvy = 0, hasPointer = false, lastPT = 0;
 
     window.addEventListener('pointermove', function (e) {
         var now = performance.now();
@@ -253,16 +228,6 @@
     }, { passive: true });
 
     document.documentElement.addEventListener('pointerleave', function () { hasPointer = false; mx = my = -9999; pvx = pvy = 0; });
-
-    /* Click on empty background → a burst of sparks */
-    window.addEventListener('pointerdown', function (e) {
-        if (e.target.closest && e.target.closest('a, button, input, textarea, select, .panel, .device, [role="button"]')) return;
-        var n = small ? 22 : 42;
-        for (var b = 0; b < n; b++) {
-            var ang = Math.random() * Math.PI * 2, sp = rnd(80, 420);
-            emitSpark(e.clientX, e.clientY, Math.cos(ang) * sp, Math.sin(ang) * sp - 120, true);
-        }
-    }, { passive: true });
 
     /* ----- Scroll: rush + depth parallax ----- */
     var lastScroll = window.scrollY, rush = 0;
@@ -299,42 +264,22 @@
         /* pointer velocity decays when the pointer rests */
         pvx *= Math.pow(0.02, dt);
         pvy *= Math.pow(0.02, dt);
-        var pSpeed = Math.sqrt(pvx * pvx + pvy * pvy);
 
-        /* fast pointer → trail of fresh sparks */
-        if (hasPointer && pSpeed > 260) {
-            sparkDebt += Math.min(pSpeed / 260, 6) * dt * 40;
-            while (sparkDebt >= 1) {
-                sparkDebt -= 1;
-                emitSpark(mx, my, -pvx * rnd(0.05, 0.2) + rnd(-40, 40), -pvy * rnd(0.05, 0.2) - rnd(30, 90), false);
-            }
-        }
-
-        var RAD = small ? 120 : 170;
-        var damp = Math.min(dt * 1.6, 1);
+        var RAD = small ? 110 : 150;
+        var damp = Math.min(dt * 0.7, 1);   /* low: a stirred ember glides before settling */
 
         for (var i = 0; i < N; i++) {
-            var spark = i >= FIELD;
-            if (spark && life[i] >= maxLife[i]) {
-                buf[i * STRIDE + 3] = 0;   /* dead spark: invisible */
-                continue;
-            }
 
             var z = depth[i], k = 0.35 + 0.65 * z;
 
             /* thermal wind: slow layered sines */
-            var wind = Math.sin(py[i] * 0.004 + t * 0.6 + phase[i] * 6.28) * 14 * k +
-                       Math.sin(t * 0.21 + px[i] * 0.0023) * 9;
-            var target = -rise[i] * (1 + rush * 5);
+            var wind = Math.sin(py[i] * 0.004 + t * 0.35 + phase[i] * 6.28) * 9 * k +
+                       Math.sin(t * 0.13 + px[i] * 0.0023) * 5;
+            var bob = Math.sin(t * (0.5 + phase[i] * 0.6) + phase[i] * 17) * 6 * k;   /* hang in the air */
+            var target = -rise[i] * (1 + rush * 3) + bob;
 
-            if (spark) {
-                /* sparks keep their throw, then lift and slow */
-                vx[i] += (wind * 0.5 - vx[i]) * Math.min(dt * 2.2, 1);
-                vy[i] += (target - vy[i]) * Math.min(dt * 1.8, 1);
-            } else {
-                vx[i] += (wind - vx[i]) * damp;
-                vy[i] += (target - vy[i]) * damp;
-            }
+            vx[i] += (wind - vx[i]) * damp;
+            vy[i] += (target - vy[i]) * damp;
 
             /* pointer: push out, swirl around, get dragged by the wake */
             if (hasPointer) {
@@ -343,35 +288,37 @@
                 if (d2 < r * r) {
                     var d = Math.sqrt(d2) || 1, f = 1 - d / r;
                     f *= f;
-                    var push = f * 1500 * dt * k;
-                    vx[i] += (dx / d) * push - (dy / d) * push * 0.55;   /* radial + tangential swirl */
-                    vy[i] += (dy / d) * push + (dx / d) * push * 0.55;
-                    vx[i] += pvx * f * dt * 2.2;
-                    vy[i] += pvy * f * dt * 2.2;
+                    var push = f * 260 * dt * k;
+                    vx[i] += (dx / d) * push - (dy / d) * push * 0.35;   /* soft part + slight swirl */
+                    vy[i] += (dy / d) * push + (dx / d) * push * 0.35;
+                    vx[i] += pvx * f * dt * 0.9;                         /* drawn along by the wake */
+                    vy[i] += pvy * f * dt * 0.9;
                 }
             }
 
             px[i] += vx[i] * dt;
-            py[i] += vy[i] * dt - dScroll * 0.35 * k;   /* near embers travel more with the page */
+            py[i] += vy[i] * dt - dScroll * 0.2 * k;   /* near embers travel more with the page */
             life[i] += dt;
 
             var L = life[i] / maxLife[i];
-            if (!spark && (L >= 1 || py[i] < -40 || px[i] < -80 || px[i] > W + 80 || py[i] > H + 120)) {
+            if ((L >= 1 || py[i] < -40 || px[i] < -80 || px[i] > W + 80 || py[i] > H + 120)) {
                 spawnField(i, false);
+                /* most reappear in mid-air (fading in), a few rise from the floor */
+                if (Math.random() < 0.8) py[i] = Math.random() * H;
                 L = 0;
             }
 
-            var fadeIn = spark ? 1 : Math.min(life[i] / 1.4, 1);
+            var fadeIn = Math.min(life[i] / 3, 1);
             var fadeOut = 1 - Math.max((L - 0.68) / 0.32, 0);
-            var flicker = 0.62 + 0.38 * Math.sin(t * (2.6 + phase[i] * 5) + phase[i] * 40);
-            var alpha = fadeIn * fadeOut * flicker * (0.55 + 1.0 * k) * (1 + rush * 0.7) * (bokeh[i] ? 0.32 : 1);
+            var flicker = 0.72 + 0.28 * Math.sin(t * (1.2 + phase[i] * 2.4) + phase[i] * 40);
+            var alpha = fadeIn * fadeOut * flicker * (0.5 + 0.95 * k) * (1 + rush * 0.4);
 
             var o = i * STRIDE;
             buf[o] = px[i];
             buf[o + 1] = py[i];
-            buf[o + 2] = size[i] * (1 + rush * 0.5) * (spark ? 1.2 - L * 0.6 : 1);
+            buf[o + 2] = size[i] * (1 + rush * 0.25);
             buf[o + 3] = alpha;
-            buf[o + 4] = spark ? 1 - L * 0.7 : 1 - L;    /* temperature: cools as it climbs */
+            buf[o + 4] = 1 - L;    /* temperature: cools as it climbs */
             buf[o + 5] = cyan[i];
         }
 
