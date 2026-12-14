@@ -6,8 +6,9 @@
    burst. Scrolling rushes them upward with depth parallax (near embers move
    more than far ones).
 
-   Raw WebGL, zero dependencies: one buffer, one draw call, additive blending.
-   CPU simulation (~1k particles) so the pointer can push them with real
+   Zero dependencies. Raw WebGL (one buffer, one draw call, additive
+   blending) with a Canvas 2D fallback when WebGL is unavailable. CPU
+   simulation (~1k particles) so the pointer can push them with real
    momentum.
    Progressive enhancement: skipped on reduced-motion; any failure (no WebGL,
    lost context) leaves the site untouched. */
@@ -22,73 +23,151 @@
     canvas.setAttribute('aria-hidden', 'true');
     canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;';
 
-    var gl;
-    try {
-        gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' });
-    } catch (e) { gl = null; }
-    if (!gl) return;
+    /* Renderer: WebGL when available, Canvas 2D otherwise (hardware
+       acceleration off, sandboxed frames, old GPUs). Both draw the same
+       simulation. window.__embers reports which one is running. */
+    var R = initGL() || init2D();
+    if (!R) { window.__embers = 'off'; return; }
+    window.__embers = R.kind;
 
-    /* ----- Shaders ----- */
-    var VS = [
-        'attribute vec2 aPos;',      /* CSS px */
-        'attribute vec4 aData;',     /* size(px), alpha, temperature 0..1, cyan mix */
-        'uniform vec2 uRes;',
-        'uniform float uDpr;',
-        'uniform float uMaxSize;',
-        'varying float vA;',
-        'varying float vT;',
-        'varying float vM;',
-        'void main() {',
-        '    vec2 c = aPos / uRes * 2.0 - 1.0;',
-        '    gl_Position = vec4(c.x, -c.y, 0.0, 1.0);',
-        '    gl_PointSize = min(aData.x * uDpr, uMaxSize);',
-        '    vA = aData.y; vT = aData.z; vM = aData.w;',
-        '}'
-    ].join('\n');
+    function initGL() {
+        var gl;
+        try {
+            gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' });
+        } catch (e) { gl = null; }
+        if (!gl) return null;
 
-    var FS = [
-        'precision mediump float;',
-        'varying float vA;',
-        'varying float vT;',
-        'varying float vM;',
-        'void main() {',
-        '    float d = length(gl_PointCoord - 0.5) * 2.0;',
-        '    if (d > 1.0) discard;',
-        '    float core = exp(-d * d * 16.0);',
-        '    float halo = exp(-d * d * 3.2) * 0.5;',
-        '    vec3 ember = mix(vec3(1.0, 0.42, 0.10), vec3(1.0, 0.78, 0.40), vT);',  /* cools as it climbs */
-        '    vec3 col = mix(ember, vec3(0.55, 0.85, 1.0), vM);',                  /* a few circuit-cyan sparks */
-        '    col = mix(col, vec3(1.0, 0.97, 0.88), core * (0.35 + 0.5 * vT));',    /* white-hot heart */
-        '    float a = (core + halo) * vA * (1.0 - smoothstep(0.8, 1.0, d));',
-        '    gl_FragColor = vec4(col * a, a);',             /* premultiplied */
-        '}'
-    ].join('\n');
+        var VS = [
+            'attribute vec2 aPos;',      /* CSS px */
+            'attribute vec4 aData;',     /* size(px), alpha, temperature 0..1, cyan mix */
+            'uniform vec2 uRes;',
+            'uniform float uDpr;',
+            'uniform float uMaxSize;',
+            'varying float vA;',
+            'varying float vT;',
+            'varying float vM;',
+            'void main() {',
+            '    vec2 c = aPos / uRes * 2.0 - 1.0;',
+            '    gl_Position = vec4(c.x, -c.y, 0.0, 1.0);',
+            '    gl_PointSize = min(aData.x * uDpr, uMaxSize);',
+            '    vA = aData.y; vT = aData.z; vM = aData.w;',
+            '}'
+        ].join('\n');
 
-    function shader(type, src) {
-        var s = gl.createShader(type);
-        gl.shaderSource(s, src);
-        gl.compileShader(s);
-        return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
+        var FS = [
+            'precision mediump float;',
+            'varying float vA;',
+            'varying float vT;',
+            'varying float vM;',
+            'void main() {',
+            '    float d = length(gl_PointCoord - 0.5) * 2.0;',
+            '    if (d > 1.0) discard;',
+            '    float core = exp(-d * d * 16.0);',
+            '    float halo = exp(-d * d * 3.2) * 0.5;',
+            '    vec3 ember = mix(vec3(1.0, 0.42, 0.10), vec3(1.0, 0.78, 0.40), vT);',  /* cools as it climbs */
+            '    vec3 col = mix(ember, vec3(0.55, 0.85, 1.0), vM);',                  /* a few circuit-cyan sparks */
+            '    col = mix(col, vec3(1.0, 0.97, 0.88), core * (0.35 + 0.5 * vT));',    /* white-hot heart */
+            '    float a = (core + halo) * vA * (1.0 - smoothstep(0.8, 1.0, d));',
+            '    gl_FragColor = vec4(col * a, a);',                                   /* premultiplied */
+            '}'
+        ].join('\n');
+
+        function shader(type, src) {
+            var sh = gl.createShader(type);
+            gl.shaderSource(sh, src);
+            gl.compileShader(sh);
+            return gl.getShaderParameter(sh, gl.COMPILE_STATUS) ? sh : null;
+        }
+        var vs = shader(gl.VERTEX_SHADER, VS), fs = shader(gl.FRAGMENT_SHADER, FS);
+        if (!vs || !fs) return null;
+        var prog = gl.createProgram();
+        gl.attachShader(prog, vs);
+        gl.attachShader(prog, fs);
+        gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+        gl.useProgram(prog);
+
+        var aPos = gl.getAttribLocation(prog, 'aPos');
+        var aData = gl.getAttribLocation(prog, 'aData');
+        var uRes = gl.getUniformLocation(prog, 'uRes');
+        var uDpr = gl.getUniformLocation(prog, 'uDpr');
+        gl.uniform1f(gl.getUniformLocation(prog, 'uMaxSize'), gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1] || 64);
+
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.ONE, gl.ONE);         /* additive (premultiplied): overlapping embers glow */
+        gl.clearColor(0, 0, 0, 0);
+
+        var vbo = gl.createBuffer(), allocated = 0;
+        gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+        gl.enableVertexAttribArray(aPos);
+        gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 24, 0);
+        gl.enableVertexAttribArray(aData);
+        gl.vertexAttribPointer(aData, 4, gl.FLOAT, false, 24, 8);
+
+        return {
+            kind: 'webgl',
+            resize: function (w, h, dpr) {
+                gl.viewport(0, 0, canvas.width, canvas.height);
+                gl.uniform2f(uRes, w, h);
+                gl.uniform1f(uDpr, dpr);
+            },
+            draw: function (data, count) {
+                if (allocated !== data.byteLength) {
+                    gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
+                    allocated = data.byteLength;
+                }
+                gl.clear(gl.COLOR_BUFFER_BIT);
+                gl.bufferSubData(gl.ARRAY_BUFFER, 0, data);
+                gl.drawArrays(gl.POINTS, 0, count);
+            }
+        };
     }
-    var vs = shader(gl.VERTEX_SHADER, VS), fs = shader(gl.FRAGMENT_SHADER, FS);
-    if (!vs || !fs) return;
-    var prog = gl.createProgram();
-    gl.attachShader(prog, vs);
-    gl.attachShader(prog, fs);
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
-    gl.useProgram(prog);
 
-    var aPos = gl.getAttribLocation(prog, 'aPos');
-    var aData = gl.getAttribLocation(prog, 'aData');
-    var uRes = gl.getUniformLocation(prog, 'uRes');
-    var uDpr = gl.getUniformLocation(prog, 'uDpr');
-    var uMaxSize = gl.getUniformLocation(prog, 'uMaxSize');
-    gl.uniform1f(uMaxSize, gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1] || 64);
-
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE, gl.ONE);         /* additive (premultiplied): overlapping embers glow */
-    gl.clearColor(0, 0, 0, 0);
+    function init2D() {
+        /* fresh element: a canvas that already tried WebGL can't switch to 2D */
+        var fresh = document.createElement('canvas');
+        fresh.setAttribute('aria-hidden', 'true');
+        fresh.style.cssText = canvas.style.cssText;
+        var ctx = fresh.getContext('2d');
+        if (!ctx) return null;
+        canvas = fresh;
+        if (!ctx) return null;
+        /* Pre-rendered glow sprites (hot gold, cooled orange, cyan): one
+           drawImage per ember with additive compositing. */
+        function sprite(r, g, b) {
+            var c = document.createElement('canvas'), S = 64;
+            c.width = c.height = S;
+            var x = c.getContext('2d'), grd = x.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+            grd.addColorStop(0, 'rgba(255,248,226,1)');
+            grd.addColorStop(0.18, 'rgba(' + r + ',' + g + ',' + b + ',0.9)');
+            grd.addColorStop(0.45, 'rgba(' + r + ',' + g + ',' + b + ',0.25)');
+            grd.addColorStop(1, 'rgba(' + r + ',' + g + ',' + b + ',0)');
+            x.fillStyle = grd;
+            x.fillRect(0, 0, S, S);
+            return c;
+        }
+        var hot = sprite(255, 199, 102), cool = sprite(255, 110, 28), blue = sprite(140, 216, 255);
+        var dprNow = 1;
+        return {
+            kind: '2d',
+            resize: function (w, h, dpr) { dprNow = dpr; },
+            draw: function (data, count) {
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.setTransform(dprNow, 0, 0, dprNow, 0, 0);
+                ctx.globalCompositeOperation = 'lighter';
+                for (var j = 0; j < count; j++) {
+                    var o = j * 6, a = data[o + 3];
+                    if (a <= 0.01) continue;
+                    var sz = data[o + 2] * 1.15;
+                    ctx.globalAlpha = a > 1 ? 1 : a;
+                    ctx.drawImage(data[o + 5] > 0.5 ? blue : (data[o + 4] > 0.5 ? hot : cool),
+                                  data[o] - sz / 2, data[o + 1] - sz / 2, sz, sz);
+                }
+                ctx.globalAlpha = 1;
+            }
+        };
+    }
 
     /* ----- Particles ----- */
     var small = window.innerWidth < 768;
@@ -195,9 +274,7 @@
         DPR = Math.min(window.devicePixelRatio || 1, 1.75);
         canvas.width = Math.round(W * DPR);
         canvas.height = Math.round(H * DPR);
-        gl.viewport(0, 0, canvas.width, canvas.height);
-        gl.uniform2f(uRes, W, H);
-        gl.uniform1f(uDpr, DPR);
+        R.resize(W, H, DPR);
     }
     var resizePending = false;
     window.addEventListener('resize', function () {
@@ -205,15 +282,6 @@
         resizePending = true;
         requestAnimationFrame(function () { resizePending = false; resize(); });
     });
-
-    /* ----- GPU buffer ----- */
-    var vbo = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
-    gl.bufferData(gl.ARRAY_BUFFER, buf.byteLength, gl.DYNAMIC_DRAW);
-    gl.enableVertexAttribArray(aPos);
-    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, STRIDE * 4, 0);
-    gl.enableVertexAttribArray(aData);
-    gl.vertexAttribPointer(aData, 4, gl.FLOAT, false, STRIDE * 4, 8);
 
     /* ----- Loop ----- */
     var t = 0, last = performance.now(), raf = null;
@@ -242,7 +310,7 @@
             }
         }
 
-        var R = small ? 120 : 170;
+        var RAD = small ? 120 : 170;
         var damp = Math.min(dt * 1.6, 1);
 
         for (var i = 0; i < N; i++) {
@@ -271,7 +339,7 @@
             /* pointer: push out, swirl around, get dragged by the wake */
             if (hasPointer) {
                 var dx = px[i] - mx, dy = py[i] - my;
-                var d2 = dx * dx + dy * dy, r = R * (0.6 + 0.6 * z);
+                var d2 = dx * dx + dy * dy, r = RAD * (0.6 + 0.6 * z);
                 if (d2 < r * r) {
                     var d = Math.sqrt(d2) || 1, f = 1 - d / r;
                     f *= f;
@@ -296,7 +364,7 @@
             var fadeIn = spark ? 1 : Math.min(life[i] / 1.4, 1);
             var fadeOut = 1 - Math.max((L - 0.68) / 0.32, 0);
             var flicker = 0.62 + 0.38 * Math.sin(t * (2.6 + phase[i] * 5) + phase[i] * 40);
-            var alpha = fadeIn * fadeOut * flicker * (0.45 + 0.85 * k) * (1 + rush * 0.7) * (bokeh[i] ? 0.32 : 1);
+            var alpha = fadeIn * fadeOut * flicker * (0.55 + 1.0 * k) * (1 + rush * 0.7) * (bokeh[i] ? 0.32 : 1);
 
             var o = i * STRIDE;
             buf[o] = px[i];
@@ -307,9 +375,7 @@
             buf[o + 5] = cyan[i];
         }
 
-        gl.clear(gl.COLOR_BUFFER_BIT);
-        gl.bufferSubData(gl.ARRAY_BUFFER, 0, buf);
-        gl.drawArrays(gl.POINTS, 0, N);
+        R.draw(buf, N);
 
         raf = requestAnimationFrame(frame);
     }
@@ -334,7 +400,7 @@
     });
 
     /* If the GPU drops the context, stop quietly and remove the layer */
-    canvas.addEventListener('webglcontextlost', function (e) {
+    if (R.kind === 'webgl') canvas.addEventListener('webglcontextlost', function (e) {
         e.preventDefault();
         stop();
         canvas.remove();

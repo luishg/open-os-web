@@ -12,7 +12,7 @@ index.html        Página única: nav → hero → principles → missions (M-01
 privacy.html      Política de privacidad (Chrome Web Store). Usa los mismos tokens CSS.
 css/style.css     Todo el sistema de diseño (tokens en :root al inicio)
 js/main.js        Nav, reveals, parallax del fondo, tilt de los frames (GSAP)
-js/embers.js      Campo de ascuas WebGL (three.js, módulo ES independiente)
+js/embers.js      Campo de ascuas (WebGL puro + respaldo Canvas 2D, sin dependencias)
 images/           Artwork responsive + capturas de proyectos + favicon/apple-touch-icon + og-cover
 robots.txt, sitemap.xml  SEO básico (actualizar lastmod del sitemap al cambiar contenido)
 ```
@@ -35,7 +35,8 @@ un corte en viewports muy verticales. Fuente: `~/Downloads/big_background_degrad
 - **GSAP 3.13 + ScrollTrigger** (`js/main.js`): pan del fondo, reveals por lotes,
   hundimiento del hero. Carga con `defer`; si el CDN falla hay fallback a
   IntersectionObserver y fondo estático.
-- **Ascuas** (`js/embers.js`): **WebGL puro, sin dependencias** (antes three.js por CDN;
+- **Ascuas** (`js/embers.js`): **WebGL puro, sin dependencias, con respaldo Canvas 2D** si no hay
+  WebGL (`window.__embers` dice `webgl`, `2d` u `off`) (antes three.js por CDN;
   se quitó porque el import ES desde CDN fallaba en algunos entornos). Simulación en CPU de
   900 ascuas (360 en móvil) + pool de 160 chispas, un solo buffer y un draw call con
   blending aditivo. Suben del suelo del planeta hacia la columna de luz (spawn concentrado
