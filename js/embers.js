@@ -133,9 +133,10 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
         mouseNDC.set((e.clientX / window.innerWidth) * 2 - 1, -((e.clientY / window.innerHeight) * 2 - 1));
     }, { passive: true });
 
+    var HALF_H = Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * CAM_Z;
+    var mw = new THREE.Vector2();          /* reused every frame — no per-frame allocation */
     function mouseWorld() {
-        var halfH = Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * CAM_Z;
-        return new THREE.Vector2(mouseNDC.x * halfH * camera.aspect, mouseNDC.y * halfH);
+        return mw.set(mouseNDC.x * HALF_H * camera.aspect, mouseNDC.y * HALF_H);
     }
 
     /* ----- Scroll velocity → rush ----- */
@@ -160,8 +161,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
         uniforms.uDrift.value += dt * (0.9 + rush * 7.0);
 
         if (hasPointer) {
-            var mw = mouseWorld();
-            uniforms.uMouse.value.lerp(mw, Math.min(dt * 6, 1));
+            uniforms.uMouse.value.lerp(mouseWorld(), Math.min(dt * 6, 1));
             camera.position.x += (mouseNDC.x * 0.55 - camera.position.x) * Math.min(dt * 3, 1);
             camera.position.y += (mouseNDC.y * 0.3 - camera.position.y) * Math.min(dt * 3, 1);
             camera.lookAt(0, 0, 0);
@@ -173,14 +173,29 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
 
     raf = requestAnimationFrame(frame);
 
+    /* Coalesce resize bursts (mobile URL bar, window drags) into one frame */
+    var resizePending = false;
     window.addEventListener('resize', function () {
-        camera.aspect = window.innerWidth / window.innerHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        uniforms.uSpanY.value = visibleSpan().y;
+        if (resizePending) return;
+        resizePending = true;
+        requestAnimationFrame(function () {
+            resizePending = false;
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            uniforms.uSpanY.value = visibleSpan().y;
+        });
+    });
+
+    /* If the GPU drops the context, stop quietly and remove the layer */
+    renderer.domElement.addEventListener('webglcontextlost', function (e) {
+        e.preventDefault();
+        if (raf) { cancelAnimationFrame(raf); raf = null; }
+        renderer.domElement.remove();
     });
 
     document.addEventListener('visibilitychange', function () {
+        if (!renderer.domElement.isConnected) return;
         if (document.hidden) {
             if (raf) { cancelAnimationFrame(raf); raf = null; }
             clock.stop();

@@ -13,6 +13,7 @@
 }
 
 :root {
+    color-scheme: dark;
     --bg: #010205;
     --panel: rgba(2, 4, 9, 0.86);
     --bg-device: #05070d;
@@ -75,8 +76,7 @@ a:hover {
     color: #ffffff;
 }
 
-a:focus-visible,
-button:focus-visible {
+:focus-visible {
     outline: 2px solid var(--amber);
     outline-offset: 3px;
     border-radius: 2px;
@@ -192,6 +192,18 @@ main, .footer, .site-nav {
     letter-spacing: -0.02em;
     max-width: 21em;
     color: #ffffff;
+}
+
+.statement,
+.mission h3,
+.hero-tagline {
+    text-wrap: balance;
+}
+
+.statement-sub,
+.mission-text > p,
+.principle p {
+    text-wrap: pretty;
 }
 
 .statement em {
@@ -526,6 +538,12 @@ main, .footer, .site-nav {
     color: #d4b3fb;
 }
 
+.status-beta {
+    background: rgba(190, 242, 100, 0.1);
+    border-color: rgba(190, 242, 100, 0.4);
+    color: #d4f7a0;
+}
+
 .status-crossplatform {
     background: rgba(244, 114, 182, 0.1);
     border-color: rgba(244, 114, 182, 0.4);
@@ -851,7 +869,9 @@ html.js .reveal.revealed {
     }
 
     .nav-links a {
-        font-size: 0.62rem;
+        display: inline-block;
+        padding: 10px 0;
+        font-size: 0.66rem;
         letter-spacing: 0.1em;
     }
 
@@ -897,4 +917,24 @@ html.js .reveal.revealed {
     .page-bg img {
         will-change: auto;
     }
+
+    .btn:hover,
+    .btn-primary:hover,
+    .btn-ghost:hover {
+        transform: none;
+    }
+
+    .kicker-dot {
+        animation: none;
+    }
+}
+
+/* ----- Print: drop the artwork and effects, keep the content ----- */
+@media print {
+    .page-bg, .site-nav, .scroll-cue, .hero-veil, .skip-link { display: none !important; }
+    body::after { display: none; }
+    html, body { background: #fff; color: #000; }
+    .panel, .footer { background: none; box-shadow: none; backdrop-filter: none; border-color: #ccc; }
+    .statement, .mission h3, .principle h3, .hero-title, .mission-stats span { color: #000; text-shadow: none; }
+    html.js .reveal { opacity: 1; transform: none; }
 }

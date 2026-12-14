@@ -6,20 +6,77 @@
     <title>open-os — open tools for the unknown</title>
     <meta name="description" content="open-os — accessible, distributed and open tools for interoperable systems. A mission log of open-source projects exploring the future of computing.">
     <link rel="canonical" href="https://open-os.com/">
+    <meta name="author" content="luishg">
     <meta name="theme-color" content="#010205">
+    <meta name="color-scheme" content="dark">
 
     <!-- Open Graph / Twitter -->
     <meta property="og:type" content="website">
+    <meta property="og:site_name" content="open-os">
+    <meta property="og:locale" content="en_US">
     <meta property="og:url" content="https://open-os.com/">
     <meta property="og:title" content="open-os — open tools for the unknown">
     <meta property="og:description" content="Accessible, distributed and open tools for interoperable systems. A mission log of open-source projects exploring the future of computing.">
     <meta property="og:image" content="https://open-os.com/images/og-cover.jpg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="A lone explorer at the base of a colossal circuit canyon, looking up toward a column of light">
     <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@luishg">
     <meta name="twitter:creator" content="@luishg">
+    <meta name="twitter:title" content="open-os — open tools for the unknown">
+    <meta name="twitter:description" content="Accessible, distributed and open tools for interoperable systems. A mission log of open-source projects exploring the future of computing.">
+    <meta name="twitter:image" content="https://open-os.com/images/og-cover.jpg">
 
     <link rel="icon" type="image/svg+xml" href="images/favicon.svg">
+    <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+
+    <!-- Structured data -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "WebSite",
+                "@id": "https://open-os.com/#website",
+                "url": "https://open-os.com/",
+                "name": "open-os",
+                "description": "Accessible, distributed and open tools for interoperable systems.",
+                "inLanguage": "en",
+                "publisher": { "@id": "https://open-os.com/#luishg" }
+            },
+            {
+                "@type": "Person",
+                "@id": "https://open-os.com/#luishg",
+                "name": "luishg",
+                "url": "https://luishg.com",
+                "sameAs": ["https://x.com/luishg", "https://github.com/luishg"]
+            },
+            {
+                "@type": "ItemList",
+                "name": "open-os missions",
+                "itemListElement": [
+                    { "@type": "ListItem", "position": 1, "name": "AppsComingUp", "url": "https://www.appscomingup.com/" },
+                    { "@type": "ListItem", "position": 2, "name": "Open-OS Index", "url": "https://index.open-os.com/" },
+                    { "@type": "ListItem", "position": 3, "name": "open-os LLM Browser Extension", "url": "https://github.com/luishg/open-os" },
+                    { "@type": "ListItem", "position": 4, "name": "open-os cli", "url": "https://github.com/luishg/open-os-cli" },
+                    { "@type": "ListItem", "position": 5, "name": "Soul Protocol", "url": "https://soul-protocol.com" },
+                    { "@type": "ListItem", "position": 6, "name": "Uptodown", "url": "https://uptodown.com" }
+                ]
+            }
+        ]
+    }
+    </script>
+
+    <!-- Mark JS early so reveal states apply before first paint (no flash).
+         Safety net: if main.js never runs (blocked/failed), drop the class so
+         content is never left hidden. -->
+    <script>
+        document.documentElement.classList.add('js');
+        setTimeout(function () {
+            if (!window.__openosReady) document.documentElement.classList.remove('js');
+        }, 4000);
+    </script>
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,9 +84,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 
     <!-- Background artwork preload -->
-    <link rel="preload" as="image"
+    <link rel="preload" as="image" type="image/avif" fetchpriority="high"
           imagesrcset="images/bg-ascent-1080.avif 1080w, images/bg-ascent-1600.avif 1600w, images/bg-ascent-2560.avif 2560w, images/bg-ascent-3764.avif 3764w"
-          imagesizes="100vw">
+          imagesizes="max(100vw, 84.5vh)">
 
     <link rel="stylesheet" href="css/style.css">
 
@@ -51,13 +108,13 @@
         <picture>
             <source type="image/avif"
                     srcset="images/bg-ascent-1080.avif 1080w, images/bg-ascent-1600.avif 1600w, images/bg-ascent-2560.avif 2560w, images/bg-ascent-3764.avif 3764w"
-                    sizes="100vw">
+                    sizes="max(100vw, 84.5vh)">
             <source type="image/webp"
                     srcset="images/bg-ascent-1080.webp 1080w, images/bg-ascent-1600.webp 1600w, images/bg-ascent-2560.webp 2560w, images/bg-ascent-3764.webp 3764w"
-                    sizes="100vw">
+                    sizes="max(100vw, 84.5vh)">
             <img src="images/bg-ascent-1600.jpg"
                  srcset="images/bg-ascent-1080.jpg 1080w, images/bg-ascent-1600.jpg 1600w, images/bg-ascent-2560.jpg 2560w, images/bg-ascent-3764.jpg 3764w"
-                 sizes="100vw"
+                 sizes="max(100vw, 84.5vh)"
                  alt="" fetchpriority="high" decoding="async"
                  width="3764" height="6688">
         </picture>
@@ -128,12 +185,43 @@
             <div class="container">
                 <header class="missions-head panel panel-slim reveal">
                     <p class="kicker">02 &mdash; Mission manifest</p>
-                    <h2 class="statement" id="missions-title">Five active missions.</h2>
+                    <h2 class="statement" id="missions-title">Six active missions.</h2>
                 </header>
+
+                <article class="mission panel reveal" id="appscomingup">
+                    <div class="mission-meta">
+                        <span class="mission-index" aria-hidden="true">M&mdash;01</span>
+                        <div class="mission-tags">
+                            <span class="status status-beta">Public Beta</span>
+                            <span class="status status-crossplatform">Cross-Platform</span>
+                        </div>
+                    </div>
+                    <div class="mission-body">
+                        <div class="mission-text">
+                            <h3>AppsComingUp</h3>
+                            <p class="mission-subtitle">Where new apps find their first fans.</p>
+                            <p>AI has collapsed the cost of making software. More apps, games and tools ship every day, from smaller teams and solo makers &mdash; but discovery hasn&rsquo;t caught up. Big stores and algorithmic feeds still bury anything without a marketing budget.</p>
+                            <p>AppsComingUp is a community launchpad for that new wave. Makers launch in about two minutes, the community upvotes and comments, and rankings blend votes with recency so every new launch gets a fair chance. Android, iOS, Windows, macOS, Linux and the web &mdash; with filters for open source and built-with-AI projects.</p>
+                            <p class="mission-note">A community project backed by Uptodown.</p>
+                            <div class="mission-links">
+                                <a class="arrow-link" href="https://www.appscomingup.com/" target="_blank" rel="noopener">appscomingup.com</a>
+                            </div>
+                        </div>
+                        <div class="mission-visual">
+                            <figure class="device device-browser" data-tilt>
+                                <figcaption class="device-bar"><span class="device-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="device-url">appscomingup.com</span></figcaption>
+                                <picture>
+                                    <source type="image/webp" srcset="images/screen_1_appscomingup.webp">
+                                    <img src="images/screen_1_appscomingup.png" alt="AppsComingUp — trending new apps from independent makers, ranked by community upvotes" loading="lazy" decoding="async" width="1076" height="1024">
+                                </picture>
+                            </figure>
+                        </div>
+                    </div>
+                </article>
 
                 <article class="mission panel reveal" id="open-os-index">
                     <div class="mission-meta">
-                        <span class="mission-index" aria-hidden="true">M&mdash;01</span>
+                        <span class="mission-index" aria-hidden="true">M&mdash;02</span>
                         <div class="mission-tags">
                             <span class="status status-progress">In Progress</span>
                             <span class="status status-opensource">Open Source</span>
@@ -164,7 +252,7 @@
 
                 <article class="mission panel reveal" id="llm-extension">
                     <div class="mission-meta">
-                        <span class="mission-index" aria-hidden="true">M&mdash;02</span>
+                        <span class="mission-index" aria-hidden="true">M&mdash;03</span>
                         <div class="mission-tags">
                             <span class="status status-released">Released</span>
                             <span class="status status-opensource">Open Source</span>
@@ -196,7 +284,7 @@
 
                 <article class="mission panel reveal" id="open-os-cli">
                     <div class="mission-meta">
-                        <span class="mission-index" aria-hidden="true">M&mdash;03</span>
+                        <span class="mission-index" aria-hidden="true">M&mdash;04</span>
                         <div class="mission-tags">
                             <span class="status status-progress">In Progress</span>
                             <span class="status status-opensource">Open Source</span>
@@ -227,7 +315,7 @@
 
                 <article class="mission panel reveal" id="soul-protocol">
                     <div class="mission-meta">
-                        <span class="mission-index" aria-hidden="true">M&mdash;04</span>
+                        <span class="mission-index" aria-hidden="true">M&mdash;05</span>
                         <div class="mission-tags">
                             <span class="status status-progress">In Progress</span>
                             <span class="status status-opensource">Open Source</span>
@@ -257,7 +345,7 @@
 
                 <article class="mission panel reveal" id="uptodown">
                     <div class="mission-meta">
-                        <span class="mission-index" aria-hidden="true">M&mdash;05</span>
+                        <span class="mission-index" aria-hidden="true">M&mdash;06</span>
                         <div class="mission-tags">
                             <span class="status status-production">Production</span>
                             <span class="status status-crossplatform">Cross-Platform</span>
@@ -310,9 +398,9 @@
             </div>
             <div class="footer-links-block">
                 <p class="footer-author">
-                    <a href="https://x.com/luishg" target="_blank" rel="noopener">@luishg</a>
-                    <a href="https://luishg.com" target="_blank" rel="noopener">luishg.com</a>
-                    <a href="https://github.com/luishg" target="_blank" rel="noopener">GitHub</a>
+                    <a href="https://x.com/luishg" target="_blank" rel="noopener me">@luishg</a>
+                    <a href="https://luishg.com" target="_blank" rel="noopener me">luishg.com</a>
+                    <a href="https://github.com/luishg" target="_blank" rel="noopener me">GitHub</a>
                 </p>
                 <p class="footer-license">MIT License &middot; <a href="/privacy.html">Privacy Policy</a></p>
             </div>

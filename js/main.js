@@ -4,6 +4,9 @@
 (function () {
     'use strict';
 
+    /* The inline head script already set html.js; flag that we're alive so
+       its safety net doesn't strip the class. */
+    window.__openosReady = true;
     document.documentElement.classList.add('js');
 
     var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

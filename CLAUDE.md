@@ -8,12 +8,13 @@ servido por GitHub Pages (push a `main` = deploy, dominio en `CNAME`).
 ## Estructura
 
 ```
-index.html        Página única: nav → hero → principles → missions (M-01…M-05) → window-band → footer
+index.html        Página única: nav → hero → principles → missions (M-01…M-06) → window-band → footer
 privacy.html      Política de privacidad (Chrome Web Store). Usa los mismos tokens CSS.
 css/style.css     Todo el sistema de diseño (tokens en :root al inicio)
 js/main.js        Nav, reveals, parallax del fondo, tilt de los frames (GSAP)
 js/embers.js      Campo de ascuas WebGL (three.js, módulo ES independiente)
-images/           Artwork responsive + capturas de proyectos + favicon + og-cover
+images/           Artwork responsive + capturas de proyectos + favicon/apple-touch-icon + og-cover
+robots.txt, sitemap.xml  SEO básico (actualizar lastmod del sitemap al cambiar contenido)
 ```
 
 ## Concepto clave: el viaje vertical
@@ -38,6 +39,11 @@ un corte en viewports muy verticales. Fuente: `~/Downloads/big_background_degrad
   con ShaderMaterial propio, blending aditivo, un solo draw call. Interacción:
   repulsión al puntero + parallax de cámara, y "rush" ascendente proporcional a la
   velocidad de scroll. DPR cap 1.75, pausa con pestaña oculta.
+
+La clase `html.js` la pone un script inline en el `<head>` (evita el parpadeo de los
+`.reveal`); si `main.js` no llega a ejecutarse en 4 s, la quita para que nada quede oculto.
+JSON-LD (WebSite, Person, ItemList de misiones) en el `<head>`: mantenerlo al día al
+añadir o reordenar misiones.
 
 **Todo es mejora progresiva**: sin JS el sitio es completamente legible (composición
 estática del explorador); con `prefers-reduced-motion` se desactivan parallax, ascuas,
@@ -66,7 +72,8 @@ ffmpeg -i out.jpg -c:v libaom-av1 -still-picture 1 -crf 32 -b:v 0 -cpu-used 6 \
 ```
 
 Anchos del fondo: 1080/1600/2560/3764. `og-cover.jpg` (1200×630) se recorta de la
-zona del explorador. Capturas de proyectos: PNG original + `.webp` (q85).
+zona del explorador. Capturas de proyectos: PNG original + `.webp` (q85). Recortar barras ajenas (banners de
+beta, scrollbars) y dejar la nav del sitio arriba, ratio entre ~1:1 y 16:10.
 
 ## Verificación antes de desplegar
 
@@ -82,6 +89,6 @@ Servir con `python3 -m http.server` y revisar con Playwright (headless Chromium 
 
 Los textos de proyectos son el contenido canónico — al editar, respetarlos (títulos,
 estados, métricas de Uptodown, enlaces). El orden de las misiones es deliberado:
-Index, LLM Extension, cli, Soul Protocol, Uptodown. Los paneles alternan texto/visual
+AppsComingUp, Index, LLM Extension, cli, Soul Protocol, Uptodown. Los paneles alternan texto/visual
 automáticamente (`nth-of-type(even)`), así que basta añadir un `article.mission.panel`
 más para un proyecto nuevo.
